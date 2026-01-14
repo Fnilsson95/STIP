@@ -1,0 +1,133 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: polling-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: polling-service
+  template:
+    metadata:
+      labels:
+        app: polling-service
+    spec:
+      imagePullSecrets:
+      - name: regcred
+      containers:
+      - name: polling-service
+        image: registry.git.chalmers.se/courses/dit826/2025/team8/polling-service:latest
+        env:
+        - name: SECRET_KEY
+          valueFrom:
+            secretKeyRef:
+              name: service-secrets
+              key: SECRET_KEY
+        - name: SERVICE_SECRET_KEY
+          valueFrom:
+            secretKeyRef:
+              name: service-secrets
+              key: SERVICE_SECRET_KEY
+        - name: USER_SERVICE_URL
+          valueFrom:
+            configMapKeyRef:
+              name: service-config
+              key: USER_SERVICE_URL
+        - name: RABBITMQ_HOST
+          valueFrom:
+            configMapKeyRef:
+              name: service-config
+              key: RABBITMQ_HOST
+        - name: RABBITMQ_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: service-config
+              key: RABBITMQ_PORT
+        - name: RABBITMQ_USER
+          valueFrom:
+            secretKeyRef:
+              name: service-secrets
+              key: RABBITMQ_USER
+        - name: RABBITMQ_PASS
+          valueFrom:
+            secretKeyRef:
+              name: service-secrets
+              key: RABBITMQ_PASS
+        - name: GTFS_REALTIME_URL
+          valueFrom:
+            secretKeyRef:
+              name: service-secrets
+              key: GTFS_REALTIME_URL
+        - name: GTFS_API_RT_KEY
+          valueFrom:
+            secretKeyRef:
+              name: service-secrets
+              key: GTFS_API_RT_KEY
+        - name: GTFS_API_STATIC_KEY
+          valueFrom:
+            secretKeyRef:
+              name: service-secrets
+              key: GTFS_API_STATIC_KEY
+        - name: KODA_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: service-secrets
+              key: KODA_API_KEY
+        - name: RESROBOT_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: service-secrets
+              key: RESROBOT_API_KEY
+        - name: GTFS_STATIC_URL
+          valueFrom:
+            secretKeyRef:
+              name: service-secrets
+              key: GTFS_STATIC_URL
+        - name: POLLING_INTERVAL
+          valueFrom:
+            configMapKeyRef:
+              name: service-config
+              key: POLLING_INTERVAL
+        - name: TEST_MODE
+          valueFrom:
+            configMapKeyRef:
+              name: service-config
+              key: TEST_MODE
+        - name: DB_ENGINE
+          valueFrom:
+            configMapKeyRef:
+              name: service-config
+              key: DB_ENGINE
+        - name: DB_HOST
+          valueFrom:
+            configMapKeyRef:
+              name: service-config
+              key: DB_HOST
+        - name: DB_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: service-config
+              key: DB_PORT
+        - name: POLLING_DB_NAME
+          valueFrom:
+            configMapKeyRef:
+              name: service-config
+              key: POLLING_DB_NAME
+        - name: DB_USER
+          valueFrom:
+            secretKeyRef:
+              name: service-secrets
+              key: DB_USER
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: service-secrets
+              key: DB_PASSWORD
+        command: ["python", "manage.py", "run_polling"]
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"

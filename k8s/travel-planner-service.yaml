@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: travel-planner-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: travel-planner-service
+  template:
+    metadata:
+      labels:
+        app: travel-planner-service
+    spec:
+      imagePullSecrets:
+      - name: regcred
+      containers:
+      - name: travel-planner-service
+        image: registry.git.chalmers.se/courses/dit826/2025/team8/travel-planner-service:latest
+        ports:
+        - containerPort: 8002
+        envFrom:
+        - configMapRef:
+            name: service-config
+        - secretRef:
+            name: service-secrets
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "250m"
+          limits:
+            memory: "1Gi"
+            cpu: "500m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: travel-planner-service-loadbalancer
+spec:
+  type: LoadBalancer
+  selector:
+    app: travel-planner-service
+  ports:
+  - protocol: TCP
+    port: 80
+    targetPort: 8002

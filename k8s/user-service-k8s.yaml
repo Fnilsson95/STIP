@@ -1,0 +1,54 @@
+# Inspiration from the doc: https://docs.docker.com/guides/kube-deploy/
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: user-service
+spec:
+  replicas: 1
+  # Selector is used to help deployment find the it's own pods
+  selector:
+    matchLabels:
+      # So any pods with the tag 'user-service' will be owned by it
+      app: user-service
+  # Everytime a pod is created, it uses the following template
+  template:
+    metadata:
+      labels:
+        app: user-service
+    # Secrets to pull the image from the gitlab project registry
+    spec:
+      imagePullSecrets:
+      - name: regcred
+      containers:
+      - name: user-service
+        image: registry.git.chalmers.se/courses/dit826/2025/team8/user-service:latest
+        ports:
+        - containerPort: 8000
+        envFrom:
+        - configMapRef:
+            name: service-config
+        - secretRef:
+            name: service-secrets
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+---
+apiVersion: v1
+kind: Service
+# The network endpoint used to receive requests
+metadata:
+  name: user-service-loadbalancer
+spec:
+  type: LoadBalancer
+  # Sends traffic to pods with this label:
+  selector:
+    app: user-service
+  ports:
+  - protocol: TCP
+    port: 80
+    targetPort: 8000

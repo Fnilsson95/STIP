@@ -1,0 +1,59 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: frontend-config
+data:
+  VITE_USER_API_URL: "http://34.88.132.189"
+  VITE_TRAVEL_API_URL: "http://35.228.164.89"
+  VITE_ML_API_URL: "http://34.88.184.246"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      imagePullSecrets:
+      - name: regcred
+      containers:
+      - name: frontend
+        image: registry.git.chalmers.se/courses/dit826/2025/team8/frontend:latest
+        ports:
+        - containerPort: 3000
+        env:
+        - name: VITE_USER_API_URL
+          valueFrom:
+            configMapKeyRef:
+              name: frontend-config
+              key: VITE_USER_API_URL
+        - name: VITE_TRAVEL_API_URL
+          valueFrom:
+            configMapKeyRef:
+              name: frontend-config
+              key: VITE_TRAVEL_API_URL
+        - name: VITE_ML_API_URL
+          valueFrom:
+            configMapKeyRef:
+              name: frontend-config
+              key: VITE_ML_API_URL
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend-loadbalancer
+spec:
+  type: LoadBalancer
+  selector:
+    app: frontend
+  ports:
+  - protocol: TCP
+    port: 80
+    targetPort: 3000

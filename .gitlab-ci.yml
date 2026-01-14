@@ -1,0 +1,262 @@
+# Source for rules: https://docs.gitlab.com/user/project/releases/release_cicd_examples/
+# Source for regex: https://stackoverflow.com/questions/21112707/check-if-a-string-matches-a-regex-in-bash-script
+# Source for multi-platform build: https://docs.docker.com/build/building/multi-platform/
+
+stages:
+  - test
+  - build
+  - deploy
+
+
+test-ml-pipeline:
+  stage: test
+  image: python:3.12-slim
+  tags:
+    - docker
+  variables:
+    PIP_DISABLE_PIP_VERSION_CHECK: "1"
+    PYTHONUNBUFFERED: "1"
+  before_script:
+    - python --version
+    - cd stip_backend
+    - python -m venv .venv
+    - . .venv/bin/activate
+    - pip install --upgrade pip
+    - pip install -r ml_service/requirements.txt
+  script:
+    - . .venv/bin/activate
+    - pytest ml_service/tests -v
+
+
+build-user-service:
+  stage: build
+  tags:
+    - docker-build
+  image: docker:latest
+  services:
+    - docker:dind
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+  before_script:
+    - echo $CI_REGISTRY_PASSWORD | docker login -u $CI_REGISTRY_USER --password-stdin registry.git.chalmers.se
+    - docker run --privileged --rm tonistiigi/binfmt --install all
+    - docker buildx create --use
+  script:
+    - cd stip_backend/user_service/
+    - echo "PWD - $PWD"
+    - ls
+    - docker buildx build --platform linux/amd64 -t registry.git.chalmers.se/courses/dit826/2025/team8/user-service:latest .
+    - if [ -n "$CI_COMMIT_TAG" ]; then docker buildx build --platform linux/amd64,linux/arm64 -t registry.git.chalmers.se/courses/dit826/2025/team8/user-service:latest --push .; fi
+    #- docker push registry.git.chalmers.se/courses/dit826/2025/team8/user-service:latest
+
+build-notification-service:
+  stage: build
+  tags:
+    - docker-build
+  image: docker:latest
+  services:
+    - docker:dind
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+  before_script:
+    - echo $CI_REGISTRY_PASSWORD | docker login -u $CI_REGISTRY_USER --password-stdin registry.git.chalmers.se
+    - docker run --privileged --rm tonistiigi/binfmt --install all
+    - docker buildx create --use
+  script:
+    - cd stip_backend/notification_service/
+    - echo "PWD - $PWD"
+    - ls
+    - docker buildx build --platform linux/amd64 -t registry.git.chalmers.se/courses/dit826/2025/team8/notification-service:latest .
+    - if [ -n "$CI_COMMIT_TAG" ]; then docker buildx build --platform linux/amd64,linux/arm64 -t registry.git.chalmers.se/courses/dit826/2025/team8/notification-service:latest --push .; fi
+    #- docker push registry.git.chalmers.se/courses/dit826/2025/team8/notification-service:latest
+
+
+build-polling-service:
+  stage: build
+  tags:
+    - docker-build
+  image: docker:latest
+  services:
+    - docker:dind
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+  before_script:
+    - echo $CI_REGISTRY_PASSWORD | docker login -u $CI_REGISTRY_USER --password-stdin registry.git.chalmers.se
+    - docker run --privileged --rm tonistiigi/binfmt --install all
+    - docker buildx create --use
+  script:
+    - cd stip_backend/polling_service/
+    - docker buildx build --platform linux/amd64 -t registry.git.chalmers.se/courses/dit826/2025/team8/polling-service:latest .
+    - if [ -n "$CI_COMMIT_TAG" ]; then docker buildx build --platform linux/amd64,linux/arm64 -t registry.git.chalmers.se/courses/dit826/2025/team8/polling-service:latest --push .; fi
+    #- docker push registry.git.chalmers.se/courses/dit826/2025/team8/polling-service:latest
+
+build-ml-service:
+  stage: build
+  tags:
+    - docker-build
+  image: docker:latest
+  services:
+    - docker:dind
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+  before_script:
+    - echo $CI_REGISTRY_PASSWORD | docker login -u $CI_REGISTRY_USER --password-stdin registry.git.chalmers.se
+    - docker run --privileged --rm tonistiigi/binfmt --install all
+    - docker buildx create --use
+  script:
+    - cd stip_backend/ml_service/
+    - echo "PWD - $PWD"
+    - ls
+    - docker buildx build --platform linux/amd64 -t registry.git.chalmers.se/courses/dit826/2025/team8/ml-service:latest .
+    - if [ -n "$CI_COMMIT_TAG" ]; then docker buildx build --platform linux/amd64,linux/arm64 -t registry.git.chalmers.se/courses/dit826/2025/team8/ml-service:latest --push .; fi
+    #- docker push registry.git.chalmers.se/courses/dit826/2025/team8/ml-service:latest
+
+build-travel-planner-service:
+  stage: build
+  tags:
+    - docker-build
+  image: docker:latest
+  services:
+    - docker:dind
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+  before_script:
+    - echo $CI_REGISTRY_PASSWORD | docker login -u $CI_REGISTRY_USER --password-stdin registry.git.chalmers.se
+    - docker run --privileged --rm tonistiigi/binfmt --install all
+    - docker buildx create --use
+  script:
+    - cd stip_backend/travel_planner/
+    - echo "PWD - $PWD"
+    - ls
+    - docker buildx build --platform linux/amd64 -t registry.git.chalmers.se/courses/dit826/2025/team8/travel-planner-service:latest .
+    - if [ -n "$CI_COMMIT_TAG" ]; then docker buildx build --platform linux/amd64,linux/arm64 -t registry.git.chalmers.se/courses/dit826/2025/team8/travel-planner-service:latest --push .; fi
+    #- docker push registry.git.chalmers.se/courses/dit826/2025/team8/travel-planner-service:latest
+
+deploy-travel-planner-service:
+  stage: deploy
+  tags:
+    - docker-build
+  image: google/cloud-sdk:latest
+  script:
+    - echo "$GCP_SERVICE_KEY" > gcloud-service-key.json
+    - gcloud auth activate-service-account --key-file gcloud-service-key.json
+    - gcloud config set project dataintensiveai-479509
+    - gcloud config set compute/region europe-north1
+    - gcloud container clusters get-credentials autopilot-cluster-1
+
+    - kubectl apply -f k8s/service-config.yaml
+    - kubectl apply -f $K8S_SECRET_YAML
+    - kubectl apply -f k8s/travel-planner-service.yaml
+    - kubectl rollout restart deployment/travel-planner-service
+  environment: production
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d+.\d+.\d+/
+
+deploy-user-service:
+  stage: deploy
+  tags:
+    - docker-build
+  image: google/cloud-sdk:latest
+  script:
+    - echo "$GCP_SERVICE_KEY" > gcloud-service-key.json
+    - ls -a
+    - gcloud auth activate-service-account --key-file gcloud-service-key.json
+    - gcloud config set project dataintensiveai-479509
+    - gcloud config set compute/region europe-north1
+    - gcloud container clusters get-credentials autopilot-cluster-1
+    
+    - kubectl apply -f k8s/service-config.yaml
+    - kubectl apply -f $K8S_SECRET_YAML
+    - kubectl apply -f k8s/user-service-k8s.yaml
+    - kubectl rollout restart deployment/user-service
+  environment: production
+  # The deployment takes place only when the tag contains "v", which is for release
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d+.\d+.\d+/
+
+deploy-ml-service:
+  stage: deploy
+  tags:
+    - docker-build
+  image: google/cloud-sdk:latest
+  script:
+    - echo "$GCP_SERVICE_KEY" > gcloud-service-key.json
+    - ls -a
+    - gcloud auth activate-service-account --key-file gcloud-service-key.json
+    - gcloud config set project dataintensiveai-479509
+    - gcloud config set compute/region europe-north1
+    - gcloud container clusters get-credentials autopilot-cluster-1
+    
+    - kubectl apply -f k8s/service-config.yaml
+    - kubectl apply -f $K8S_SECRET_YAML
+    - kubectl apply -f k8s/ml-service-k8s.yaml
+    - kubectl rollout restart deployment/ml-service
+  environment: production
+  # The deployment takes place only when the tag contains "v", which is for release
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d+.\d+.\d+/
+
+deploy-notification-service:
+  stage: deploy
+  tags:
+    - docker-build
+  image: google/cloud-sdk:latest
+  script:
+    - echo "$GCP_SERVICE_KEY" > gcloud-service-key.json
+    - gcloud auth activate-service-account --key-file gcloud-service-key.json
+    - gcloud config set project dataintensiveai-479509
+    - gcloud config set compute/region europe-north1
+    - gcloud container clusters get-credentials autopilot-cluster-1
+
+    - kubectl apply -f k8s/service-config.yaml
+    - kubectl apply -f $K8S_SECRET_YAML
+    - kubectl apply -f k8s/rabbitmq.yaml
+    - kubectl apply -f k8s/notification-service.yaml
+    - kubectl rollout restart deployment/notification-service
+  environment: production
+  # The deployment takes place only when the tag contains "v", which is for release
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d+.\d+.\d+/
+
+deploy-polling-service:
+  stage: deploy
+  tags:
+    - docker-build
+  image: google/cloud-sdk:latest
+  script:
+    - echo "$GCP_SERVICE_KEY" > gcloud-service-key.json
+    - gcloud auth activate-service-account --key-file gcloud-service-key.json
+    - gcloud config set project dataintensiveai-479509
+    - gcloud config set compute/region europe-north1
+    - gcloud container clusters get-credentials autopilot-cluster-1
+
+    - kubectl apply -f k8s/service-config.yaml
+    - kubectl apply -f $K8S_SECRET_YAML
+    - kubectl apply -f k8s/polling-service.yaml
+    - kubectl rollout restart deployment/polling-service
+  environment: production
+  # The deployment takes place only when the tag contains "v", which is for release
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d+.\d+.\d+/
+
+# automatically test with Postman 
+postman-tests:
+  stage: test
+  script:
+    - curl -fsSL https://nodejs.org/dist/v18.20.4/node-v18.20.4-linux-x64.tar.xz -o node.tar.xz
+    - tar -xf node.tar.xz
+    - export PATH="$PWD/node-v18.20.4-linux-x64/bin:$PATH"
+    - npm install -g newman
+    - echo "ML_BASE_URL=$ML_BASE_URL"
+    - echo "USER_BASE_URL=$USER_BASE_URL"
+    - echo "TRAVEL_BASE_URL=$TRAVEL_BASE_URL"
+    - newman run postman/stip.postman_collection.json --env-var host="$ML_BASE_URL" --env-var user_host="$USER_BASE_URL" --env-var travel_host="$TRAVEL_BASE_URL" --bail
+
+  rules:
+  - if: '$RUN_POSTMAN == "true"'
+

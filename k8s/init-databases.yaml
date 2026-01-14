@@ -1,0 +1,27 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: create-databases
+spec:
+  template:
+    spec:
+      containers:
+      - name: postgres-client
+        image: postgres:16
+        env:
+        - name: PGPASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: service-secrets
+              key: DB_PASSWORD
+        command:
+        - /bin/sh
+        - -c
+        - |
+          psql -h postgres-service -U stipadmin -d postgres -c "CREATE DATABASE stip_users;" || true
+          psql -h postgres-service -U stipadmin -d postgres -c "CREATE DATABASE stip_polling;" || true
+          psql -h postgres-service -U stipadmin -d postgres -c "CREATE DATABASE stip_notification;" || true
+          psql -h postgres-service -U stipadmin -d postgres -c "CREATE DATABASE stip_ml;" || true
+          psql -h postgres-service -U stipadmin -d postgres -c "CREATE DATABASE stip_travel_planner;" || true
+      restartPolicy: Never
+  backoffLimit: 3

@@ -1,0 +1,118 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notification-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: notification-service
+  template:
+    metadata:
+      labels:
+        app: notification-service
+    spec:
+      imagePullSecrets:
+      - name: regcred
+      containers:
+      - name: notification-service
+        image: registry.git.chalmers.se/courses/dit826/2025/team8/notification-service:latest
+        command: ["python", "manage.py", "run_notifier"]
+        env:
+        - name: SERVICE_SECRET_KEY
+          valueFrom:
+            secretKeyRef:
+              name: service-secrets
+              key: SERVICE_SECRET_KEY
+        - name: USER_SERVICE_URL
+          valueFrom:
+            configMapKeyRef:
+              name: service-config
+              key: USER_SERVICE_URL
+        - name: RABBITMQ_HOST
+          valueFrom:
+            configMapKeyRef:
+              name: service-config
+              key: RABBITMQ_HOST
+        - name: RABBITMQ_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: service-config
+              key: RABBITMQ_PORT
+        - name: RABBITMQ_USER
+          valueFrom:
+            secretKeyRef:
+              name: service-secrets
+              key: RABBITMQ_USER
+        - name: RABBITMQ_PASS
+          valueFrom:
+            secretKeyRef:
+              name: service-secrets
+              key: RABBITMQ_PASS
+        - name: EMAIL_BACKEND
+          valueFrom:
+            configMapKeyRef:
+              name: service-config
+              key: EMAIL_BACKEND
+        - name: EMAIL_HOST
+          valueFrom:
+            secretKeyRef:
+              name: service-secrets
+              key: EMAIL_HOST
+        - name: EMAIL_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: service-config
+              key: EMAIL_PORT
+        - name: EMAIL_USE_TLS
+          valueFrom:
+            configMapKeyRef:
+              name: service-config
+              key: EMAIL_USE_TLS
+        - name: EMAIL_HOST_USER
+          valueFrom:
+            secretKeyRef:
+              name: service-secrets
+              key: EMAIL_HOST_USER
+        - name: EMAIL_HOST_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: service-secrets
+              key: EMAIL_HOST_PASSWORD
+        - name: DB_ENGINE
+          valueFrom:
+            configMapKeyRef:
+              name: service-config
+              key: DB_ENGINE
+        - name: DB_HOST
+          valueFrom:
+            configMapKeyRef:
+              name: service-config
+              key: DB_HOST
+        - name: DB_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: service-config
+              key: DB_PORT
+        - name: NOTIFICATION_DB_NAME
+          valueFrom:
+            configMapKeyRef:
+              name: service-config
+              key: NOTIFICATION_DB_NAME
+        - name: DB_USER
+          valueFrom:
+            secretKeyRef:
+              name: service-secrets
+              key: DB_USER
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: service-secrets
+              key: DB_PASSWORD
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"

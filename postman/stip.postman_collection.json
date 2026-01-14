@@ -1,0 +1,1558 @@
+{
+	"info": {
+		"_postman_id": "a1432f89-594f-4c65-ad4c-e91915590a3b",
+		"name": "stip",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "38098400",
+		"_collection_link": "https://stip-group-08.postman.co/workspace/STIP-Postman~6b42d731-f256-4e63-a71e-2da2eeebb81f/collection/38098400-a1432f89-594f-4c65-ad4c-e91915590a3b?action=share&source=collection_link&creator=38098400"
+	},
+	"item": [
+		{
+			"name": "STIP ML+DATA Tests",
+			"item": [
+				{
+					"name": "Check system health",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"200\", () => pm.response.to.have.status(200));\r",
+									"pm.test(\"status ok\", () => pm.response.json().status === \"ok\");\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{host}}/api/ml/health/",
+							"host": [
+								"{{host}}"
+							],
+							"path": [
+								"api",
+								"ml",
+								"health",
+								""
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get non-empty data source",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const b = pm.response.json();\r",
+									"pm.test(\"200\", () => pm.response.to.have.status(200));\r",
+									"pm.test(\"bus_data exists\", () => pm.expect(b.bus_data_exists).to.be.true);\r",
+									"pm.test(\"non-empty\", () => pm.expect(b.row_count).to.be.above(0));\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{host}}/api/ml/data/source/",
+							"host": [
+								"{{host}}"
+							],
+							"path": [
+								"api",
+								"ml",
+								"data",
+								"source",
+								""
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Non-null ground truth",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const b = pm.response.json();\r",
+									"const required = [\"route_id\",\"route_type\",\"route_direction\",\"hour\",\"day_of_week\",\"stop_sequence\",\"season\",\"ground_truth\",\"line_name\"];\r",
+									"pm.test(\"200\", () => pm.response.to.have.status(200));\r",
+									"pm.test(\"columns present\", () => required.forEach(c => pm.expect(b.columns).to.include(c)));\r",
+									"pm.test(\"date dropped before training\", () => {\r",
+									"  pm.expect(b.training_columns).to.not.include(\"date\");\r",
+									"  pm.expect(b.dropped_columns).to.include(\"date\");\r",
+									"});\r",
+									"pm.test(\"ground_truth non-null\", () => pm.expect(b.ground_truth_nulls).to.eql(0));\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{host}}/api/ml/data/schema/",
+							"host": [
+								"{{host}}"
+							],
+							"path": [
+								"api",
+								"ml",
+								"data",
+								"schema",
+								""
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Check correct values",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const b = pm.response.json();\r",
+									"pm.test(\"200\", () => pm.response.to.have.status(200));\r",
+									"\r",
+									"pm.test(\"raw shows outliers exist\", () => {\r",
+									"  pm.expect(b.raw.early_outliers).to.be.above(0);\r",
+									"});\r",
+									"\r",
+									"pm.test(\"converted range is binary\", () => {\r",
+									"  pm.expect(b.converted.min_ground_truth).to.eql(0);\r",
+									"  pm.expect(b.converted.max_ground_truth).to.eql(1);\r",
+									"});\r",
+									"\r",
+									"pm.test(\"both classes exist\", () => {\r",
+									"  pm.expect(b.converted.class_counts[\"0\"]).to.be.above(0);\r",
+									"  pm.expect(b.converted.class_counts[\"1\"]).to.be.above(0);\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{host}}/api/ml/data/values/",
+							"host": [
+								"{{host}}"
+							],
+							"path": [
+								"api",
+								"ml",
+								"data",
+								"values",
+								""
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Create STIP ML model",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"201\", () => pm.response.to.have.status(201));\r",
+									"pm.test(\"has id\", () => pm.expect(pm.response.json().id).to.exist);\r",
+									"const body = pm.response.json();\r",
+									"pm.environment.set(\"id\", body.id);"
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"const name = `postman-model-${Date.now()}`;\r",
+									"pm.environment.set(\"model_name\", name);\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n    \"name\": \"{{model_name}}\"\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{host}}/api/ml/models/",
+							"host": [
+								"{{host}}"
+							],
+							"path": [
+								"api",
+								"ml",
+								"models",
+								""
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Duplicate STIP model name",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"400 duplicate\", () => pm.response.to.have.status(400));\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n    \"name\": \"{{model_name}}\"\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{host}}/api/ml/models/",
+							"host": [
+								"{{host}}"
+							],
+							"path": [
+								"api",
+								"ml",
+								"models",
+								""
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Retrain a STIP ML model",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"201 retrain\", () => pm.response.to.have.status(201));\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n    \"name\": \"{{model_name}}\"\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{host}}/api/ml/models/{{id}}/retrain/",
+							"host": [
+								"{{host}}"
+							],
+							"path": [
+								"api",
+								"ml",
+								"models",
+								"{{id}}",
+								"retrain",
+								""
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Check training metrics",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const r = pm.response.json();\r",
+									"pm.test(\"200\", () => pm.response.to.have.status(200));\r",
+									"pm.test(\"artifacts exist\", () => {\r",
+									"  pm.expect(r.artifacts.regression_exists).to.be.true;\r",
+									"  pm.expect(r.artifacts.classification_exists).to.be.true;\r",
+									"});\r",
+									"pm.test(\"metrics shape\", () => {\r",
+									"  pm.expect(r.metrics).to.have.property(\"regression\");\r",
+									"  pm.expect(r.metrics).to.have.property(\"classification\");\r",
+									"});\r",
+									"pm.test(\"classification accuracy >= 0.7\", () => pm.expect(r.metrics.classification.accuracy).to.be.within(0.7, 1));\r",
+									"pm.test(\"reg tolerance_accuracy valid\", () => pm.expect(r.metrics.regression.tolerance_accuracy).to.be.within(0, 100));\r",
+									"if (r.metrics.splits) {\r",
+									"  [\"regression\",\"classification\"].forEach(key => {\r",
+									"    pm.test(`metrics.splits.${key} exists`, () => pm.expect(r.metrics.splits[key]).to.be.an(\"object\"));\r",
+									"  });\r",
+									"}\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{host}}/api/ml/training/metrics/",
+							"host": [
+								"{{host}}"
+							],
+							"path": [
+								"api",
+								"ml",
+								"training",
+								"metrics",
+								""
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Load a model",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"200\", () => pm.response.to.have.status(200));\r",
+									"const b = pm.response.json();\r",
+									"pm.test(\"success or warning\", () => pm.expect([\"success\",\"warning\"]).to.include(b.status));\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n    \"name\": \"{{model_name}}\"\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{host}}/api/ml/load-model/",
+							"host": [
+								"{{host}}"
+							],
+							"path": [
+								"api",
+								"ml",
+								"load-model",
+								""
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Check model splits",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"200\", () => pm.response.to.have.status(200));\r",
+									"const s = pm.response.json().splits;\r",
+									"[\"regression\",\"classification\"].forEach(key => {\r",
+									"  pm.test(`${key} splits present`, () => pm.expect(s).to.have.property(key));\r",
+									"  const ss = s[key];\r",
+									"  [\"train_rows\",\"val_rows\",\"test_rows\",\"total_rows\"].forEach(k => pm.expect(ss[k]).to.be.a(\"number\"));\r",
+									"  pm.test(`${key} non-empty`, () => {\r",
+									"    pm.expect(ss.train_rows).to.be.above(0);\r",
+									"    pm.expect(ss.val_rows).to.be.above(0);\r",
+									"    pm.expect(ss.test_rows).to.be.above(0);\r",
+									"  });\r",
+									"  pm.test(`${key} coverage`, () => {\r",
+									"    pm.expect(ss.train_rows + ss.val_rows + ss.test_rows).to.eql(ss.total_rows);\r",
+									"  });\r",
+									"  pm.test(`${key} ratios ~60/20/20`, () => {\r",
+									"    pm.expect(ss.train_ratio).to.be.within(0.55, 0.65);\r",
+									"    pm.expect(ss.val_ratio).to.be.within(0.15, 0.25);\r",
+									"    pm.expect(ss.test_ratio).to.be.within(0.15, 0.25);\r",
+									"  });\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{host}}/api/ml/data/splits/",
+							"host": [
+								"{{host}}"
+							],
+							"path": [
+								"api",
+								"ml",
+								"data",
+								"splits",
+								""
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Valid predict payload",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const b = pm.response.json();\r",
+									"pm.test(\"200\", () => pm.response.to.have.status(200));\r",
+									"[\"is_late\",\"confidence_score\",\"predicted_delay_seconds\"].forEach(k => pm.expect(b).to.have.property(k));\r",
+									"pm.expect(b.predicted_delay_seconds).to.be.a(\"number\");\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n  \"route_id\": 16,\r\n  \"route_type\": 3,\r\n  \"route_direction\": 0,\r\n  \"hour\": 8,\r\n  \"day_of_week\": 2,\r\n  \"stop_sequence\": 5,\r\n  \"season\": 1,\r\n  \"line_name\": 16,\r\n  \"hist_avg_delay\": 45.2\r\n}\r\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{host}}/api/ml/predict/",
+							"host": [
+								"{{host}}"
+							],
+							"path": [
+								"api",
+								"ml",
+								"predict",
+								""
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Invalid predict",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"400\", () => pm.response.to.have.status(400));\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{host}}/api/ml/predict/",
+							"host": [
+								"{{host}}"
+							],
+							"path": [
+								"api",
+								"ml",
+								"predict",
+								""
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get all STIP ML model",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"200\", () => pm.response.to.have.status(200));\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{host}}/api/ml/models/",
+							"host": [
+								"{{host}}"
+							],
+							"path": [
+								"api",
+								"ml",
+								"models",
+								""
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get all versions of a model",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"200 versions\", () => pm.response.to.have.status(200));\r",
+									"pm.test(\"array\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{host}}/api/ml/models/{{id}}/versions/",
+							"host": [
+								"{{host}}"
+							],
+							"path": [
+								"api",
+								"ml",
+								"models",
+								"{{id}}",
+								"versions",
+								""
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "STIP Travel planner",
+			"item": [
+				{
+					"name": "Check system health",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"200\", () => pm.response.to.have.status(200));\r",
+									"const b = pm.response.json();\r",
+									"pm.test(\"status ok\", () => pm.expect(b.status).to.eql(\"ok\"));\r",
+									"pm.test(\"service name\", () => pm.expect(b.service).to.eql(\"travel-planner\"));\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{travel_host}}/api/travel-planner/health/",
+							"host": [
+								"{{travel_host}}"
+							],
+							"path": [
+								"api",
+								"travel-planner",
+								"health",
+								""
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Search origin test",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"200\", () => pm.response.to.have.status(200));\r",
+									"const b = pm.response.json();\r",
+									"pm.test(\"stops array\", () => pm.expect(b.stops).to.be.an(\"array\"));\r",
+									"pm.test(\"at least one stop\", () => pm.expect(b.stops.length).to.be.above(0));\r",
+									"\r",
+									"const first = b.stops[0];\r",
+									"pm.environment.set(\"origin_id\", String(first.extId).trim());\r",
+									"pm.environment.set(\"origin_name\", first.name);\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"[\"origin_id\", \"dest_id\"].forEach(k => {\r",
+									"  const v = pm.variables.get(k);\r",
+									"  if (v) {\r",
+									"    pm.environment.set(k, String(v).trim());\r",
+									"  }\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{travel_host}}/api/travel-planner/stops/search/?q=Centralen",
+							"host": [
+								"{{travel_host}}"
+							],
+							"path": [
+								"api",
+								"travel-planner",
+								"stops",
+								"search",
+								""
+							],
+							"query": [
+								{
+									"key": "q",
+									"value": "Centralen"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Search destination test",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"200\", () => pm.response.to.have.status(200));\r",
+									"const b = pm.response.json();\r",
+									"pm.test(\"stops array\", () => pm.expect(b.stops).to.be.an(\"array\"));\r",
+									"pm.test(\"at least one stop\", () => pm.expect(b.stops.length).to.be.above(0));\r",
+									"\r",
+									"const first = b.stops[0];\r",
+									"pm.environment.set(\"dest_id\", String(first.extId).trim());\r",
+									"pm.environment.set(\"dest_name\", first.name);\r",
+									"console.log(\"origin_id:\", pm.variables.get(\"origin_id\"));\r",
+									"console.log(\"dest_id:\", pm.variables.get(\"dest_id\"));\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"[\"origin_id\", \"dest_id\"].forEach(k => {\r",
+									"  const v = pm.variables.get(k);\r",
+									"  if (v) {\r",
+									"    pm.environment.set(k, String(v).trim());\r",
+									"  }\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{travel_host}}/api/travel-planner/stops/search/?q=Slussen",
+							"host": [
+								"{{travel_host}}"
+							],
+							"path": [
+								"api",
+								"travel-planner",
+								"stops",
+								"search",
+								""
+							],
+							"query": [
+								{
+									"key": "q",
+									"value": "Slussen"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Search trip test",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"200\", () => pm.response.to.have.status(200));\r",
+									"const b = pm.response.json();\r",
+									"pm.test(\"trips array\", () => pm.expect(b.trips).to.be.an(\"array\"));\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{travel_host}}/api/travel-planner/trips/search/?originId={{origin_id}}&destId={{dest_id}}",
+							"host": [
+								"{{travel_host}}"
+							],
+							"path": [
+								"api",
+								"travel-planner",
+								"trips",
+								"search",
+								""
+							],
+							"query": [
+								{
+									"key": "originId",
+									"value": "{{origin_id}}"
+								},
+								{
+									"key": "destId",
+									"value": "{{dest_id}}"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Search full-trip test",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"200\", () => pm.response.to.have.status(200));\r",
+									"const b = pm.response.json();\r",
+									"pm.test(\"origin/destination present\", () => {\r",
+									"  pm.expect(b.origin).to.be.an(\"object\");\r",
+									"  pm.expect(b.destination).to.be.an(\"object\");\r",
+									"});\r",
+									"pm.test(\"trips array\", () => pm.expect(b.trips).to.be.an(\"array\"));\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{travel_host}}/api/travel-planner/full-trip/search/?origin=Centralen&destination=Slussen",
+							"host": [
+								"{{travel_host}}"
+							],
+							"path": [
+								"api",
+								"travel-planner",
+								"full-trip",
+								"search",
+								""
+							],
+							"query": [
+								{
+									"key": "origin",
+									"value": "Centralen"
+								},
+								{
+									"key": "destination",
+									"value": "Slussen"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Check buslines array",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"200\", () => pm.response.to.have.status(200));\r",
+									"const b = pm.response.json();\r",
+									"pm.test(\"busLines array\", () => pm.expect(b.busLines).to.be.an(\"array\"));\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{travel_host}}/api/travel-planner/bus-lines/",
+							"host": [
+								"{{travel_host}}"
+							],
+							"path": [
+								"api",
+								"travel-planner",
+								"bus-lines",
+								""
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "STIP User service",
+			"item": [
+				{
+					"name": "Check system health",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"200\", () => pm.response.to.have.status(200));\r",
+									"const b = pm.response.json();\r",
+									"pm.test(\"service ok\", () => pm.expect(b.status).to.eql(\"ok\"));\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{user_host}}/api/user/health/",
+							"host": [
+								"{{user_host}}"
+							],
+							"path": [
+								"api",
+								"user",
+								"health",
+								""
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Register a user",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"201/200\", () => pm.expect([200,201]).to.include(pm.response.code));\r",
+									"const b = pm.response.json();\r",
+									"pm.test(\"user id returned\", () => pm.expect(b.id).to.exist);\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"const uname = `postman_user_${Date.now()}`;\r",
+									"pm.environment.set(\"username\", uname);\r",
+									"pm.environment.set(\"password\", \"P@ssword123\");\r",
+									"pm.environment.set(\"email\", `${uname}@example.com`);\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n  \"username\": \"{{username}}\",\r\n  \"password\": \"{{password}}\",\r\n  \"email\": \"{{email}}\"\r\n}\r\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{user_host}}/api/user/register/",
+							"host": [
+								"{{user_host}}"
+							],
+							"path": [
+								"api",
+								"user",
+								"register",
+								""
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Login a user",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"200\", () => pm.response.to.have.status(200));\r",
+									"const b = pm.response.json();\r",
+									"pm.environment.set(\"access\", b.access);\r",
+									"pm.environment.set(\"refresh\", b.refresh);\r",
+									"pm.test(\"tokens present\", () => {\r",
+									"  pm.expect(b.access).to.exist;\r",
+									"  pm.expect(b.refresh).to.exist;\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n  \"username\": \"{{username}}\",\r\n  \"password\": \"{{password}}\"\r\n}\r\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{user_host}}/api/user/login/",
+							"host": [
+								"{{user_host}}"
+							],
+							"path": [
+								"api",
+								"user",
+								"login",
+								""
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Access user favorites",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"200\", () => pm.response.to.have.status(200));\r",
+									"pm.test(\"array\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{access}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{user_host}}/api/user/favorites/",
+							"host": [
+								"{{user_host}}"
+							],
+							"path": [
+								"api",
+								"user",
+								"favorites",
+								""
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Add user favorites",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"201/200\", () => pm.expect([200,201]).to.include(pm.response.code));\r",
+									"const b = pm.response.json();\r",
+									"pm.environment.set(\"favorite_id\", b.id);\r",
+									"pm.test(\"favorite id\", () => pm.expect(b.id).to.exist);\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{access}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n  \"stop_id\": 123,\r\n  \"stop_name\": \"Test Stop\",\r\n  \"route_id\": \"16\",\r\n  \"route_short_name\": \"16\",\r\n  \"route_long_name\": \"Test Route\",\r\n  \"direction_id\": 0,\r\n  \"direction_name\": \"Northbound\",\r\n  \"window_start\": \"07:30:00\",\r\n  \"window_end\": \"09:00:00\",\r\n  \"days_of_week\": [\"MON\",\"TUE\",\"WED\"]\r\n}\r\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{user_host}}/api/user/favorites/",
+							"host": [
+								"{{user_host}}"
+							],
+							"path": [
+								"api",
+								"user",
+								"favorites",
+								""
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Delete a user favorite",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"204/200\", () => pm.expect([200,204]).to.include(pm.response.code));\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{access}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{user_host}}/api/user/favorites/{{favorite_id}}/",
+							"host": [
+								"{{user_host}}"
+							],
+							"path": [
+								"api",
+								"user",
+								"favorites",
+								"{{favorite_id}}",
+								""
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Refresh token",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"200\", () => pm.response.to.have.status(200));\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{ \"refresh\": \"{{refresh}}\" }\r\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{user_host}}/api/user/token/refresh/",
+							"host": [
+								"{{user_host}}"
+							],
+							"path": [
+								"api",
+								"user",
+								"token",
+								"refresh",
+								""
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Delete user",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"204\", () => pm.expect([200,204]).to.include(pm.response.code));\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"packages": {},
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{access}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{user_host}}/api/user/me/",
+							"host": [
+								"{{user_host}}"
+							],
+							"path": [
+								"api",
+								"user",
+								"me",
+								""
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Delete a STIP ML model",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"200 delete\", () => pm.response.to.have.status(200));\r",
+							""
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				},
+				{
+					"listen": "prerequest",
+					"script": {
+						"exec": [],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "DELETE",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n    \"name\": \"{{model_name}}\"\r\n}"
+				},
+				"url": {
+					"raw": "{{host}}/api/ml/models/{{id}}/",
+					"host": [
+						"{{host}}"
+					],
+					"path": [
+						"api",
+						"ml",
+						"models",
+						"{{id}}",
+						""
+					]
+				}
+			},
+			"response": []
+		}
+	]
+}

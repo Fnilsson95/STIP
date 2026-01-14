@@ -1,0 +1,65 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ml-models-pvc
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ml-service
+spec:
+  replicas: 1 # ml-service uses a lot of memory, so we only scale up when we need to. To scale up, use: kubectl scale deployment/ml-service --replicas=1
+  selector:
+    matchLabels:
+      app: ml-service
+  template:
+    metadata:
+      labels:
+        app: ml-service
+    spec:
+      imagePullSecrets:
+      - name: regcred
+      volumes:
+      - name: ml-models-storage
+        persistentVolumeClaim:
+          claimName: ml-models-pvc
+      containers:
+      - name: ml-service
+        image: registry.git.chalmers.se/courses/dit826/2025/team8/ml-service:latest
+        ports:
+        - containerPort: 8001
+        envFrom:
+        - configMapRef:
+            name: service-config
+        - secretRef:
+            name: service-secrets
+        volumeMounts:
+        - name: ml-models-storage
+          mountPath: /app/ml_artifacts
+          subPath: ml_artifacts
+        resources:
+          requests:
+            memory: "3Gi"
+            cpu: "500m"
+          limits:
+            memory: "4Gi"
+            cpu: "1000m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ml-service-loadbalancer
+spec:
+  type: LoadBalancer
+  selector:
+    app: ml-service
+  ports:
+  - protocol: TCP
+    port: 80
+    targetPort: 8001
